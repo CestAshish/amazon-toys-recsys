@@ -74,10 +74,10 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_baselines.ipynb
 
 | Member | Contribution |
 |---|---|
-| Rayyan Ahemad | Data preparation, exploratory analysis, time-based split; feature engineering and LightGBM ranker |
-| Ashish | Evaluation protocol, metrics and baselines; MF-BPR retrieval; analysis |
-| Arvind | Two-tower retrieval, item embeddings and item-to-item similarity |
-| Paul | Webapp: PostgreSQL, FastAPI, Streamlit and Docker Compose |
+| Rayyan Ahemad | Data preparation, exploratory analysis, time-based split; user and cross features, LightGBM ranker |
+| Ashish | Evaluation protocol, metrics and baselines; MF-BPR retrieval and FAISS indexing; analysis |
+| Arvind | Two-tower retrieval: model, training, evaluation and item embeddings |
+| Paul | Webapp: PostgreSQL, FastAPI and Docker Compose; real-time user-tower inference, item-to-item similarity, item features |
 
 ## Acknowledgements
 
