@@ -15,11 +15,21 @@ import faiss
 import numpy as np
 
 
-def build_index(item_vecs: np.ndarray) -> faiss.IndexFlatIP:
-    """item_vecs: float32 (n_items, d), row = item_idx, L2-normalised. Returns an inner-product index."""
+def gpu_available() -> bool:
+    """True when FAISS was installed with GPU support (faiss-gpu-cu12) and sees a GPU."""
+    return hasattr(faiss, "StandardGpuResources") and faiss.get_num_gpus() > 0
+
+
+def build_index(item_vecs: np.ndarray, use_gpu: bool = False) -> faiss.IndexFlatIP:
+    """item_vecs: float32 (n_items, d), row = item_idx, L2-normalised. Returns an inner-product index.
+
+    use_gpu=True puts the index on the GPU(s) for fast evaluation on Colab. A GPU index cannot be
+    saved with faiss.write_index: build with use_gpu=False for the exported index."""
     item_vecs = np.ascontiguousarray(item_vecs, dtype=np.float32)
     index = faiss.IndexFlatIP(item_vecs.shape[1])
     index.add(item_vecs)
+    if use_gpu:
+        index = faiss.index_cpu_to_all_gpus(index)
     return index
 
 
