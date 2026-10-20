@@ -30,12 +30,12 @@ Test set, 22,397 users. Models are fitted on all data before the test period, an
 |---|---|---|---|---|
 | Random | 0.0001 | 0.0005 | 0.0000 | 99.4% |
 | Popularity (all history) | 0.0061 | 0.0103 | 0.0021 | 0.03% |
-| Popularity (last 14 days) | **0.0109** | **0.0166** | **0.0058** | 0.03% |
-| MF-BPR | – | – | – | – |
+| Popularity (last 14 days) | **0.0109** | 0.0166 | **0.0058** | 0.03% |
+| MF-BPR | 0.0100 | **0.0172** | 0.0028 | 1.08% |
 | Two-tower | – | – | – | – |
 | Two-tower + LightGBM | – | – | – | – |
 
-The popularity window was tuned on the validation set. Recent popularity is nearly 3× better on NDCG@10 than all-time popularity, which reflects the strong seasonality and catalog churn of this category.
+The popularity window was tuned on the validation set. Recent popularity is nearly 3× better on NDCG@10 than all-time popularity, which reflects the strong seasonality and catalog churn of this category. MF-BPR (trained with recency-weighted sampling) matches recent popularity on recall and covers 41× more of the catalog, but ranks the relevant products lower (half the NDCG@10); re-ranking its candidates is the job of the LightGBM ranker.
 
 ## Repository structure
 
@@ -43,7 +43,8 @@ The popularity window was tuned on the validation set. Recent popularity is near
 notebooks/
   01_data_prep_eda.ipynb   data cleaning, EDA, subsampling, time-based split
   02_baselines.ipynb       evaluation protocol, Random and Popularity baselines
-recsys/                    shared package: data loading, evaluation protocol, metrics, baselines
+  03_mf_bpr.ipynb          MF-BPR in PyTorch, tuning on validation, FAISS retrieval, candidates for the ranker
+recsys/                    shared package: data loading, evaluation protocol, metrics, baselines, FAISS retrieval
 results/                   test metrics per model (CSV)
 ```
 
@@ -54,6 +55,7 @@ pip install -r requirements.txt
 export RECSYS_DATA_DIR=/path/to/data/amazon_reviews_2023   # optional, default: data/amazon_reviews_2023
 jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_prep_eda.ipynb   # downloads ~2.6 GB, writes processed/
 jupyter nbconvert --to notebook --execute --inplace notebooks/02_baselines.ipynb
+jupyter nbconvert --to notebook --execute --inplace notebooks/03_mf_bpr.ipynb        # ~1.5 h on an 8-core CPU
 ```
 
 **Google Colab.** The notebooks detect Colab and store data in Google Drive (`MyDrive/recsys/data`). The repository is private, so add a read-only GitHub token as the Colab secret `GITHUB_TOKEN`; notebooks that import `recsys` use it to clone the repository.
@@ -64,7 +66,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_baselines.ipynb
 |---|---|
 | Data preparation, EDA, time-based split | Done |
 | Evaluation protocol and baselines | Done |
-| MF-BPR retrieval with FAISS | Next |
+| MF-BPR retrieval with FAISS | Done |
 | Two-tower retrieval with FAISS | Next |
 | Feature engineering and LightGBM ranker | Planned |
 | Webapp (PostgreSQL, FastAPI, Streamlit, Docker Compose) | Planned |
