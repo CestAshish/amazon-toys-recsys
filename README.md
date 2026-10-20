@@ -58,7 +58,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_baselines.ipynb
 jupyter nbconvert --to notebook --execute --inplace notebooks/03_mf_bpr.ipynb        # ~1.5 h on an 8-core CPU
 ```
 
-**Google Colab.** The notebooks detect Colab and store data in Google Drive (`MyDrive/recsys/data`). The repository is private, so add a read-only GitHub token as the Colab secret `GITHUB_TOKEN`; notebooks that import `recsys` use it to clone the repository.
+**Google Colab.** The notebooks detect Colab and use the shared Google Drive folder `amazon_reviews_2023` (data in `processed/`, exported models in `artifacts/`). Add it to My Drive with *Shared with me → Organize → Add shortcut*. The repository is private, so add a read-only GitHub token as the Colab secret `GITHUB_TOKEN`; notebooks that import `recsys` use it to clone the repository.
 
 ## Roadmap
 
