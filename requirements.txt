@@ -6,3 +6,5 @@ faiss-cpu==1.15.1
 torch==2.14.1
 pyarrow
 jupyter
+lightgbm==4.6.0
+scikit-learn
