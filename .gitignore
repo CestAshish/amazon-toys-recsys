@@ -1,4 +1,6 @@
 data/
+artifacts/
+checkpoints/
 .venv/
 __pycache__/
 .ipynb_checkpoints/
