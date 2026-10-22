@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+faiss-cpu
+lightgbm
+pandas
+pyarrow
+numpy
