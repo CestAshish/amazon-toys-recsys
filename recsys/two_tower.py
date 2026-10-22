@@ -84,3 +84,28 @@ def in_batch_softmax_loss(u, i, targets, tau):
     logits = logits.masked_fill(same, float("-inf"))
     labels = torch.arange(len(u), device=u.device)
     return F.cross_entropy(logits, labels)
+
+
+# ---- inference helpers for the webapp (CPU, one user at a time) ----
+import json
+
+
+def load_user_tower(artifact_dir):
+    """Rebuild the user tower from two_tower_config.json and user_tower.pt (CPU, eval mode)."""
+    with open(f"{artifact_dir}/two_tower_config.json") as f:
+        cfg = json.load(f)
+    tower = UserTower(cfg)
+    tower.load_state_dict(torch.load(f"{artifact_dir}/user_tower.pt", map_location="cpu"))
+    tower.cfg = cfg
+    return tower.eval()
+
+
+@torch.no_grad()
+def encode_user(tower, history_item_idx):
+    """Last 50 liked items, oldest first, padded on the right with PAD -> float32 (dim,), L2-normalised."""
+    max_hist, pad = tower.cfg["max_hist"], tower.cfg["pad_idx"]
+    hist = list(history_item_idx)[-max_hist:]
+    ids = torch.full((1, max_hist), pad, dtype=torch.long)
+    if hist:
+        ids[0, :len(hist)] = torch.tensor(hist, dtype=torch.long)
+    return tower(ids)[0].numpy().astype("float32")
