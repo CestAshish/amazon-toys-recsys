@@ -1,0 +1,6 @@
+data/
+artifacts/
+.git/
+notebooks/
+results/
+__pycache__/
