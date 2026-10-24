@@ -44,6 +44,7 @@ notebooks/
   01_data_prep_eda.ipynb   data cleaning, EDA, subsampling, time-based split
   02_baselines.ipynb       evaluation protocol, Random and Popularity baselines
   03_mf_bpr.ipynb          MF-BPR in PyTorch, tuning on validation, FAISS retrieval, candidates for the ranker
+  05_ranking.ipynb         ranking features, LightGBM LambdaRank re-ranker, export for the API
 recsys/                    shared package: data loading, evaluation protocol, metrics, baselines, FAISS retrieval
 results/                   test metrics per model (CSV)
 ```
