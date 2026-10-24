@@ -239,7 +239,7 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- hero
 dot = "demo" if demo else ""
-status = "Demo data · API not connected" if demo else "Live · Two-tower + LightGBM"
+status = "Demo data · API not connected" if demo else "Live - API connected"
 st.markdown(
     f"""
 <div class="hero">
