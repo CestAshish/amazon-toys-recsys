@@ -11,13 +11,26 @@ Typical use::
     cand_items, cand_scores = retrieve(index, user_vecs, val_set)
     evaluate(cand_items[:, :50], val_set)
 """
+import sys
+
 import faiss
 import numpy as np
 
 
 def gpu_available() -> bool:
-    """True when FAISS was installed with GPU support (faiss-gpu-cu12) and sees a GPU."""
-    return hasattr(faiss, "StandardGpuResources") and faiss.get_num_gpus() > 0
+    """True when FAISS was installed with GPU support (faiss-gpu-cu12) and can actually use a GPU.
+
+    Some CPU-only builds (for example on macOS) expose the GPU symbols, so the check moves a tiny
+    index to the GPU instead of trusting them. FAISS has no GPU support on macOS at all."""
+    if sys.platform == "darwin" or not hasattr(faiss, "StandardGpuResources"):
+        return False
+    try:
+        if faiss.get_num_gpus() < 1:
+            return False
+        faiss.index_cpu_to_all_gpus(faiss.IndexFlatIP(1))
+        return True
+    except Exception:
+        return False
 
 
 def build_index(item_vecs: np.ndarray, use_gpu: bool = False) -> faiss.IndexFlatIP:
