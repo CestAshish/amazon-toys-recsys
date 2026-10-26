@@ -36,6 +36,8 @@ services:
       DATABASE_URL: postgresql://recsys:recsys@db:5432/recsys
       ARTIFACT_DIR: /app/artifacts
       DATA_DIR: /app/data/processed
+      # one user per request: FAISS, PyTorch and LightGBM are faster single-threaded at this size
+      OMP_NUM_THREADS: "1"
     volumes:
       - ${ARTIFACTS_DIR:-./artifacts}:/app/artifacts:ro
       - ${PROCESSED_DIR:-./data/processed}:/app/data/processed:ro

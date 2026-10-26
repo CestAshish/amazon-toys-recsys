@@ -224,9 +224,13 @@ with st.sidebar:
     st.header("Your account")
     force_demo = st.toggle("Use demo data", value=False, help="Show the page with fake products, without the API.")
     demo = force_demo or not api_is_live()
-    users = call("/users/sample", demo, lambda: {"users": [1042, 8821, 15730, 22091, 40117, 77215]})
-    users = users.get("users", users) if isinstance(users, dict) else users
-    users = [u["user_idx"] if isinstance(u, dict) else u for u in users]
+    # sample the demo users once per session: a new sample on every rerun would drop the user just selected
+    if st.session_state.get("users_demo") != demo:
+        users = call("/users/sample", demo, lambda: {"users": [1042, 8821, 15730, 22091, 40117, 77215]})
+        users = users.get("users", users) if isinstance(users, dict) else users
+        st.session_state.users = [u["user_idx"] if isinstance(u, dict) else u for u in users]
+        st.session_state.users_demo = demo
+    users = st.session_state.users
     user = st.selectbox("Log in as", [None] + users, format_func=lambda u: "Logged out" if u is None else f"User {u}")
     k = st.slider("Items per row", 5, 15, 10, step=5)
     if st.button("Shuffle recommendations", use_container_width=True):

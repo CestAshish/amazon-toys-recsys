@@ -1,0 +1,5 @@
+endpoint,mean_ms,p95_ms
+popular (logged out),10.37,12.77
+for you (two-tower + LightGBM),30.27,38.3
+because you liked,10.93,13.05
+similar items,8.6,10.32

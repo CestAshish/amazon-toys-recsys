@@ -190,7 +190,8 @@ async def lifespan(app):
             rows = conn.execute("SELECT item_idx, category_l2, store, price FROM items ORDER BY item_idx").fetchall()
             # the demo clock: just after the last interaction in the database (the end of the test period)
             last = conn.execute("SELECT max(ts) AS t FROM interactions").fetchone()["t"]
-        app.state.items = pd.DataFrame(rows)
+        # plain NumPy-backed columns: build_features converts them to arrays on every request
+        app.state.items = pd.DataFrame(rows).astype({"category_l2": object, "store": object, "price": float})
         app.state.now = pd.Timestamp(last) + pd.Timedelta(seconds=1)
         assert (app.state.items["item_idx"].to_numpy() == np.arange(len(app.state.items))).all()
     except Exception as e:
