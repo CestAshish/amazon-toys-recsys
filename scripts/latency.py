@@ -1,9 +1,10 @@
-"""Measure the latency of /recommendations/user/{user_idx} per component.
+"""Measure the latency of /recommendations/user/{user_idx} per component, and of every endpoint.
 
 Start the stack first (docker compose up), then from the repo root:
     python scripts/latency.py            (200 requests)
     python scripts/latency.py 500
-Writes results/latency.csv with columns component, mean_ms, p95_ms.
+Writes results/latency.csv (component, mean_ms, p95_ms: server-side timings of the personalised endpoint)
+and results/latency_endpoints.csv (endpoint, mean_ms, p95_ms: HTTP round trip seen by the client).
 """
 import sys
 import time
@@ -35,3 +36,23 @@ Path("results").mkdir(exist_ok=True)
 out.to_csv("results/latency.csv", index=False)
 print(out.to_string(index=False))
 print("\nrequests:", n_requests, "| models served:", dict(models))
+
+# Response time of every page section, measured from the client (HTTP round trip)
+endpoints = {
+    "popular (logged out)": lambda i: "/recommendations/popular",
+    "for you (two-tower + LightGBM)": lambda i: f"/recommendations/user/{users[i % len(users)]}",
+    "because you liked": lambda i: f"/recommendations/user/{users[i % len(users)]}/because-you-liked",
+    "similar items": lambda i: f"/items/{1000 + 37 * i}/similar",
+}
+rows = []
+for name, path in endpoints.items():
+    times = []
+    for i in range(n_requests):
+        start = time.perf_counter()
+        requests.get(API + path(i), params={"k": 10}).raise_for_status()
+        times.append((time.perf_counter() - start) * 1000)
+    rows.append({"endpoint": name, "mean_ms": round(pd.Series(times).mean(), 2),
+                 "p95_ms": round(pd.Series(times).quantile(0.95), 2)})
+endpoints_df = pd.DataFrame(rows)
+endpoints_df.to_csv("results/latency_endpoints.csv", index=False)
+print("\n" + endpoints_df.to_string(index=False))

@@ -207,7 +207,8 @@ def shelf(data, key, note="Top pick", per_row=5, hero_item=True):
 def under_the_hood(data):
     t = data.get("timings_ms", {})
     names = {"db": "History from PostgreSQL", "user_tower": "User tower encodes your history",
-             "faiss": "FAISS finds 100 candidates", "ranker": "LightGBM re-ranks to the top 10"}
+             "faiss": "FAISS finds 100 candidates", "features": "Ranking features for each candidate",
+             "ranker": "LightGBM re-ranks the 100 candidates"}
     total = t.get("total") or sum(v for k, v in t.items() if k != "total") or 1
     st.markdown(f"### How this row was made\nModel: **{data.get('model', '')}** · total **{total:.1f} ms**")
     for key, label in names.items():
