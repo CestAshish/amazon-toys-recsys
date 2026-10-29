@@ -1,6 +1,6 @@
 # Amazon Toys & Games – Real-Time Recommendation System
 
-An end-to-end recommender built on the **Amazon Reviews 2023 – Toys & Games** dataset, from raw data to a webapp with live inference: popularity baselines, MF-BPR and two-tower retrieval written from scratch in PyTorch, FAISS indexing, a LightGBM LambdaRank re-ranker, and a PostgreSQL + FastAPI + Streamlit demo started with `docker compose up`.
+An end-to-end recommender built on the **Amazon Reviews 2023 – Toys & Games** dataset, from raw data to a webapp with live inference: popularity baselines, MF-BPR and two-tower retrieval written from scratch in PyTorch, FAISS indexing, a LightGBM LambdaRank re-ranker, and a PostgreSQL + FastAPI + React demo started with `docker compose up`.
 
 ![The webapp: popular items when logged out, then personalised rows, the latency of each stage, and similar items](docs/demo.gif)
 
@@ -38,7 +38,7 @@ Server-side breakdown of the "For you" request: PostgreSQL 2.9 ms, user tower 0.
 | Stage | Components |
 |---|---|
 | **Offline (notebooks)** | Data preparation and time split → MF-BPR and two-tower training → item embeddings, FAISS index, user tower → top-100 candidates → LightGBM ranker → artifacts for the API |
-| **Online (per request)** | User history from PostgreSQL → user tower forward pass → FAISS top 100 → ranking features + LightGBM → sample 10 of the best 30 (varies on reload) → Streamlit |
+| **Online (per request)** | User history from PostgreSQL → user tower forward pass → FAISS top 100 → ranking features + LightGBM → sample 10 of the best 30 (varies on reload) → React frontend |
 
 | Webapp section | Model | Endpoint |
 |---|---|---|
@@ -47,7 +47,7 @@ Server-side breakdown of the "For you" request: PostgreSQL 2.9 ms, user tower 0.
 | Homepage row ("Because you liked X") | Nearest items (cosine on the two-tower item embeddings) of one liked product | `GET /recommendations/user/{user_idx}/because-you-liked` |
 | Item page ("Similar items") | Nearest items by embedding cosine, precomputed | `GET /items/{item_idx}/similar` |
 
-Every response says which model produced it, and the user tower takes the user's **history** (last 50 liked products) rather than a user id, so a user is embedded from their interactions as they are in the database at request time, including test-period interactions the model never saw. The interactive API documentation is at http://localhost:8000/docs.
+Every response says which model produced it, and the user tower takes the user's **history** (last 50 liked products) rather than a user id, so a user is embedded from their interactions as they are in the database at request time, including test-period interactions the model never saw. Each row of the app has a *how it works* panel that shows the model and the time spent in every stage of that request. The interactive API documentation is at http://localhost:8000/docs.
 
 ## Dataset
 
@@ -75,7 +75,7 @@ notebooks/
 recsys/                    shared package: data and evaluation protocol, metrics, baselines, FAISS retrieval,
                            two-tower model, ranking and item features (used by the notebooks and the API)
 webapp/api/                FastAPI service (loads the models at startup, real-time pipeline)
-webapp/frontend/           Streamlit app
+webapp/web/                React frontend (Vite), served by nginx, which forwards /api to the API
 db/                        PostgreSQL schema and loader
 scripts/                   item features, similar items, latency measurement
 results/                   every metric reported in this README and in ANALYSIS.md (CSV)
@@ -118,7 +118,7 @@ Then:
 docker compose up --build
 ```
 
-The first start loads the 1M interactions into PostgreSQL (about a minute), then starts the API and the frontend. Open **http://localhost:8501** for the app and **http://localhost:8000/docs** for the API. To measure the response times: `python scripts/latency.py`.
+The first start loads the 1M interactions into PostgreSQL (about a minute), then starts the API and the frontend. Open **http://localhost:3000** for the app and **http://localhost:8000/docs** for the API. To measure the response times: `python scripts/latency.py`.
 
 ## Team
 

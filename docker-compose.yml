@@ -47,12 +47,11 @@ services:
       loader:
         condition: service_completed_successfully
 
-  frontend:
-    build: ./webapp/frontend
-    environment:
-      API_URL: http://api:8000
+  web:
+    # React frontend served by nginx, which also forwards /api/* to the api service
+    build: ./webapp/web
     ports:
-      - "8501:8501"
+      - "3000:80"
     depends_on:
       - api
 
