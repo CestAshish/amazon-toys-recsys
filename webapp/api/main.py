@@ -171,10 +171,32 @@ async def lifespan(app):
     except Exception as e:
         print("user tower not loaded:", e)
     try:
-        f = pd.read_parquet(ART / "item_features.parquet")
+        f = pd.read_parquet(ART / "item_features.parquet").sort_values("item_idx").reset_index(drop=True)
         app.state.catalog = set(f.loc[f["i_pos_all"] > 0, "item_idx"].tolist())
+        app.state.item_feats = f
     except Exception as e:
         print("item_features not loaded:", e)
+
+    # ranker: LightGBM model, its feature order, and the item table build_features reads (row = item_idx)
+    app.state.ranker = None
+    try:
+        import json
+        import lightgbm as lgb
+        from recsys.features import build_features
+        app.state.ranker = lgb.Booster(model_file=str(ART / "ranker.txt"))
+        app.state.ranker_features = json.loads((ART / "ranker_features.json").read_text())
+        app.state.build_features = build_features
+        with app.state.pool.connection() as conn:
+            rows = conn.execute("SELECT item_idx, category_l2, store, price FROM items ORDER BY item_idx").fetchall()
+            # the demo clock: just after the last interaction in the database (the end of the test period)
+            last = conn.execute("SELECT max(ts) AS t FROM interactions").fetchone()["t"]
+        # plain NumPy-backed columns: build_features converts them to arrays on every request
+        app.state.items = pd.DataFrame(rows).astype({"category_l2": object, "store": object, "price": float})
+        app.state.now = pd.Timestamp(last) + pd.Timedelta(seconds=1)
+        assert (app.state.items["item_idx"].to_numpy() == np.arange(len(app.state.items))).all()
+    except Exception as e:
+        app.state.ranker = None
+        print("ranker not loaded:", e)
     yield
     app.state.pool.close()
 
@@ -189,7 +211,7 @@ def health():
         n = conn.execute("SELECT count(*) AS n FROM interactions").fetchone()["n"]
     return {"status": "ok", "interactions": n,
             "two_tower": app.state.tower is not None, "faiss": app.state.index is not None,
-            "similar_items": app.state.similar is not None}
+            "ranker": app.state.ranker is not None, "similar_items": app.state.similar is not None}
 
 
 @app.get("/recommendations/popular")
@@ -216,12 +238,23 @@ def recommend(user_idx: int, k: int = Query(10, ge=1, le=50)):
             if i >= 0 and i not in seen and (cat is None or i in cat)][:100]
     if not cand:
         return popular_response(k, timer, exclude=seen)
-    c_ids, c_scores = zip(*cand)
+    c_ids, c_scores = map(np.asarray, zip(*cand))
+    model, rank_scores = "Two-tower", c_scores
+    if app.state.ranker is not None:
+        with timer.step("features"):
+            X = app.state.build_features(pd.DataFrame(hist, columns=["item_idx", "rating", "ts"]), c_ids, c_scores,
+                                         app.state.item_feats, app.state.items, app.state.now)
+        with timer.step("ranker"):
+            rank_scores = app.state.ranker.predict(X[app.state.ranker_features])
+        order = np.argsort(-rank_scores, kind="stable")
+        c_ids, c_scores, rank_scores = c_ids[order], c_scores[order], rank_scores[order]
+        model = "Two-tower + LightGBM"
     with timer.step("sampling"):
-        top_ids, top_scores = sample_top(c_ids, c_scores, k)
+        top_ids, _ = sample_top(c_ids, rank_scores, k)
+    cosine = dict(zip(c_ids.tolist(), c_scores.tolist()))      # shown as the match score
     with timer.step("db"):
-        items = fetch_items(top_ids, top_scores)
-    return {"model": "Two-tower", "items": items, "timings_ms": timer.result()}
+        items = fetch_items(top_ids, [cosine[int(i)] for i in top_ids])
+    return {"model": model, "items": items, "timings_ms": timer.result()}
 
 
 @app.get("/recommendations/user/{user_idx}/because-you-liked")

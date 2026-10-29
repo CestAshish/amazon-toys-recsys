@@ -22,7 +22,7 @@ services:
       DATABASE_URL: postgresql://recsys:recsys@db:5432/recsys
       DATA_DIR: /data
     volumes:
-      - ./data/processed:/data:ro
+      - ${PROCESSED_DIR:-./data/processed}:/data:ro
     depends_on:
       db:
         condition: service_healthy
@@ -36,9 +36,11 @@ services:
       DATABASE_URL: postgresql://recsys:recsys@db:5432/recsys
       ARTIFACT_DIR: /app/artifacts
       DATA_DIR: /app/data/processed
+      # one user per request: FAISS, PyTorch and LightGBM are faster single-threaded at this size
+      OMP_NUM_THREADS: "1"
     volumes:
-      - ./artifacts:/app/artifacts:ro
-      - ./data/processed:/app/data/processed:ro
+      - ${ARTIFACTS_DIR:-./artifacts}:/app/artifacts:ro
+      - ${PROCESSED_DIR:-./data/processed}:/app/data/processed:ro
     ports:
       - "8000:8000"
     depends_on:

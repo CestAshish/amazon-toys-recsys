@@ -207,7 +207,8 @@ def shelf(data, key, note="Top pick", per_row=5, hero_item=True):
 def under_the_hood(data):
     t = data.get("timings_ms", {})
     names = {"db": "History from PostgreSQL", "user_tower": "User tower encodes your history",
-             "faiss": "FAISS finds 100 candidates", "ranker": "LightGBM re-ranks to the top 10"}
+             "faiss": "FAISS finds 100 candidates", "features": "Ranking features for each candidate",
+             "ranker": "LightGBM re-ranks the 100 candidates"}
     total = t.get("total") or sum(v for k, v in t.items() if k != "total") or 1
     st.markdown(f"### How this row was made\nModel: **{data.get('model', '')}** · total **{total:.1f} ms**")
     for key, label in names.items():
@@ -223,9 +224,13 @@ with st.sidebar:
     st.header("Your account")
     force_demo = st.toggle("Use demo data", value=False, help="Show the page with fake products, without the API.")
     demo = force_demo or not api_is_live()
-    users = call("/users/sample", demo, lambda: {"users": [1042, 8821, 15730, 22091, 40117, 77215]})
-    users = users.get("users", users) if isinstance(users, dict) else users
-    users = [u["user_idx"] if isinstance(u, dict) else u for u in users]
+    # sample the demo users once per session: a new sample on every rerun would drop the user just selected
+    if st.session_state.get("users_demo") != demo:
+        users = call("/users/sample", demo, lambda: {"users": [1042, 8821, 15730, 22091, 40117, 77215]})
+        users = users.get("users", users) if isinstance(users, dict) else users
+        st.session_state.users = [u["user_idx"] if isinstance(u, dict) else u for u in users]
+        st.session_state.users_demo = demo
+    users = st.session_state.users
     user = st.selectbox("Log in as", [None] + users, format_func=lambda u: "Logged out" if u is None else f"User {u}")
     k = st.slider("Items per row", 5, 15, 10, step=5)
     if st.button("Shuffle recommendations", use_container_width=True):
@@ -239,7 +244,7 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- hero
 dot = "demo" if demo else ""
-status = "Demo data · API not connected" if demo else "Live · Two-tower + LightGBM"
+status = "Demo data · API not connected" if demo else "Live - API connected"
 st.markdown(
     f"""
 <div class="hero">
